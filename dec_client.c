@@ -44,8 +44,8 @@ int main(int argc, char *argv[])
 {
     int socketFD, charsWritten, charsReadText, charsReadKey;
     struct sockaddr_in serverAddress;
-    char buffer_text[256];
-    char buffer_key[256];
+    char buffer_text[64000];
+    char buffer_key[64000];
     // Check usage & args
     if (argc < 4)
     {
@@ -92,6 +92,12 @@ int main(int argc, char *argv[])
         fclose(keyFile);
         error("CLIENT: ERROR reading key file");
     }
+    if (strlen(buffer_text)<2){
+        perror("text file not big enough");
+    }
+    if (strlen(buffer_key)<2 || strlen(buffer_key) < strlen(buffer_text)){
+        perror("key file not big enough");
+    }
     // Remove the trailing \n that fgets adds
     buffer_text[strcspn(buffer_text, "\n")] = '\0';
     buffer_key[strcspn(buffer_key, "\n")] = '\0';
@@ -101,6 +107,11 @@ int main(int argc, char *argv[])
     // printf("%s\n", buffer_key);
     int net_text_len = htonl((int)strlen(buffer_text));
     int net_key_len  = htonl((int)strlen(buffer_key));
+    charsWritten = 0;
+    charsWritten = send(socketFD, "dec", 3, 0);
+    if (charsWritten < 0 || charsWritten == 0){
+        error("did not send text length");
+    }
     charsWritten = 0;
     charsWritten = send(socketFD, ((char *)&net_text_len), sizeof(net_text_len), 0);
     if (charsWritten < 0 || charsWritten == 0){

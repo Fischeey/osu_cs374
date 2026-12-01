@@ -77,12 +77,19 @@ int main(int argc, char *argv[])
 
 
 
-
-
-
-        int n = recv(connectionSocket, &net_text_len, sizeof(net_text_len), 0);
+        char client_code[3];
+        int n = recv(connectionSocket, client_code, 3, 0);
         if (n <= 0) {
             error("SERVER: ERROR reading text length");
+        }
+        if (strcmp(client_code, "enc")!=0){
+            error("SERVER: NOT ENCRYPTION CLIENT SENDING REQUEST TO PORT %d", connectionSocket);
+        }
+
+        n = recv(connectionSocket, &net_text_len, sizeof(net_text_len), 0);
+        if (n <= 0) {
+            perror("SERVER: ERROR reading text length");
+            exit(2)
         }
         int text_len = ntohl(net_text_len);
 
