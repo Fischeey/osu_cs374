@@ -92,6 +92,12 @@ int main(int argc, char *argv[])
         fclose(keyFile);
         error("CLIENT: ERROR reading key file");
     }
+    if (strlen(buffer_text)<2){
+        perror("text file not big enough");
+    }
+    if (strlen(buffer_key)<2 || strlen(buffer_key) < strlen(buffer_text)){
+        perror("key file not big enough");
+    }
     // Remove the trailing \n that fgets adds
     buffer_text[strcspn(buffer_text, "\n")] = '\0';
     buffer_key[strcspn(buffer_key, "\n")] = '\0';

@@ -82,8 +82,8 @@ int main(int argc, char *argv[])
         if (n <= 0) {
             error("SERVER: ERROR reading text length");
         }
-        if (strcmp(client_code, "enc")!=0){
-            perror("SERVER: NOT ENCRYPTION CLIENT SENDING REQUEST TO PORT");
+        if (strcmp(client_code, "dec")!=0){
+            perror("SERVER: NOT DECRYPTION CLIENT SENDING REQUEST TO PORT");
             exit(2);
         }
 
