@@ -15,7 +15,7 @@
 void error(const char *msg)
 {
     perror(msg);
-    exit(0);
+    exit(1);
 }
 // Set up the address struct
 void setupAddressStruct(struct sockaddr_in *address,
@@ -93,10 +93,10 @@ int main(int argc, char *argv[])
         error("CLIENT: ERROR reading key file");
     }
     if (strlen(buffer_text)<2){
-        perror("text file not big enough");
+        error("text file not big enough");
     }
     if (strlen(buffer_key)<2 || strlen(buffer_key) < strlen(buffer_text)){
-        perror("key file not big enough");
+        error("key file not big enough");
     }
     // Remove the trailing \n that fgets adds
     buffer_text[strcspn(buffer_text, "\n")] = '\0';
