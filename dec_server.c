@@ -29,7 +29,7 @@ void setupAddressStruct(struct sockaddr_in *address,
 int main(int argc, char *argv[])
 {
     int connectionSocket, charsRead;
-    char buffer[256];
+    char buffer[64000];
     struct sockaddr_in serverAddress, clientAddress;
     socklen_t sizeOfClientInfo = sizeof(clientAddress);
     // Check usage & args
@@ -83,12 +83,12 @@ int main(int argc, char *argv[])
         if (n <= 0) {
             fprintf(stderr, "SERVER: ERROR reading client handshake\n");
             close(connectionSocket);
-            exit(1);
+            continue;
         }
         if (n < 3 || strncmp(client_code, "dec", 3) != 0) {
             fprintf(stderr, "SERVER: Rejected non-decryption client connection\n");
             close(connectionSocket);
-            exit(1);
+            continue;
         }
 
 
