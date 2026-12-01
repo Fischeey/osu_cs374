@@ -83,7 +83,8 @@ int main(int argc, char *argv[])
             error("SERVER: ERROR reading text length");
         }
         if (strcmp(client_code, "enc")!=0){
-            error("SERVER: NOT ENCRYPTION CLIENT SENDING REQUEST TO PORT %d", connectionSocket);
+            perror("SERVER: NOT ENCRYPTION CLIENT SENDING REQUEST TO PORT");
+            exit(2);
         }
 
 
