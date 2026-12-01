@@ -108,23 +108,21 @@ int main(int argc, char *argv[])
             error("SERVER: ERROR reading key");
         }
 
-        // printf("SERVER: text (%u): \"%s\"\n", text_len, recv_text);
-        // printf("SERVER: key  (%u): \"%s\"\n", key_len, recv_key);
-       
-        
 
-        
-        
+
+
+
+
         for (size_t i = 0; recv_text[i] != '\0'; i++) {
             int text_val = 0;
             int key_val = 0;
             if (recv_text[i] == ' '){
-                text_val = 27;
+                text_val = 26;
             } else {
                 text_val = recv_text[i]- 'A' + 0;
             }
             if (recv_key[i] == ' '){
-                key_val = 27;
+                key_val = 26;
             } else {
                 key_val = recv_key[i]- 'A' + 0;
             }
@@ -143,12 +141,15 @@ int main(int argc, char *argv[])
             }
 
         }
-        printf("%s\n", buffer);
+        
+
+
+
         free(recv_text);
         free(recv_key);
         // Send a Success message back to the client
         charsRead = send(connectionSocket,
-                         "I am the server, and I got your message", 39, 0);
+                        buffer, strlen(buffer), 0);
         if (charsRead < 0)
         {
             error("ERROR writing to socket");

@@ -125,19 +125,15 @@ int main(int argc, char *argv[])
     // Get return message from server
     // Clear out the buffer again for reuse
     memset(buffer_text, '\0', sizeof(buffer_text));
-    memset(buffer_key, '\0', sizeof(buffer_key));
+    
     // Read data from the socket, leaving \0 at end
     charsReadText = recv(socketFD, buffer_text, sizeof(buffer_text) - 1, 0);
-    charsReadKey = recv(socketFD, buffer_key, sizeof(buffer_key) - 1, 0);
+
     if (charsReadText < 0)
     {
         error("CLIENT: ERROR reading from socket");
     }
-    if (charsReadKey < 0)
-    {
-        error("CLIENT: ERROR reading from socket");
-    }
-    //printf("CLIENT: I received this from the server: \"%s\"\n", buffer_text);
+    printf("%s\n", buffer_text);
     // Close the socket
     close(socketFD);
     return 0;

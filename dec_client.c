@@ -1,6 +1,140 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <string.h>
+#include <sys/types.h>  // ssize_t
+#include <sys/socket.h> // send(),recv()
+#include <netdb.h>      // gethostbyname()
+/**
+ * Client code
+ * 1. Create a socket and connect to the server specified in the command arugments.
+ * 2. Prompt the user for input and send that input as a message to the server.
+ * 3. Print the message received from the server and exit the program.
+ */
+// Error function used for reporting issues
+void error(const char *msg)
+{
+    perror(msg);
+    exit(0);
+}
+// Set up the address struct
+void setupAddressStruct(struct sockaddr_in *address,
+                        int portNumber,
+                        char *hostname)
+{
+    // Clear out the address struct
+    memset((char *)address, '\0', sizeof(*address));
+    // The address should be network capable
+    address->sin_family = AF_INET;
+    // Store the port number
+    address->sin_port = htons(portNumber);
+    // Get the DNS entry for this host name
+    struct hostent *hostInfo = gethostbyname(hostname);
+    if (hostInfo == NULL)
+    {
+        fprintf(stderr, "CLIENT: ERROR, no such host\n");
+        exit(0);
+    }
+    // Copy the first IP address from the DNS entry to sin_addr.s_addr
+    memcpy((char *)&address->sin_addr.s_addr,
+           hostInfo->h_addr_list[0],
+           hostInfo->h_length);
+}
+int main(int argc, char *argv[])
+{
+    int socketFD, charsWritten, charsReadText, charsReadKey;
+    struct sockaddr_in serverAddress;
+    char buffer_text[256];
+    char buffer_key[256];
+    // Check usage & args
+    if (argc < 4)
+    {
+        fprintf(stderr, "USAGE: %s hostname port\n", argv[0]);
+        exit(0);
+    }
+    // Create a socket
+    socketFD = socket(AF_INET, SOCK_STREAM, 0);
+    if (socketFD < 0)
+    {
+        error("CLIENT: ERROR opening socket");
+    }
+    // Set up the server address struct
+    setupAddressStruct(&serverAddress, atoi(argv[3]), "localhost");
+    // Connect to server
+    if (connect(socketFD, (struct sockaddr *)&serverAddress, sizeof(serverAddress)) <
+        0)
+    {
+        error("CLIENT: ERROR connecting");
+    }
+    // Get input message from user
+    // Clear out the buffer array
+    memset(buffer_text, '\0', sizeof(buffer_text));
+    memset(buffer_key, '\0', sizeof(buffer_key));
+    // Get input from the user, trunc to buffer - 1 chars, leaving \0
+    FILE *textFile = fopen(argv[1], "r");
+    if (textFile == NULL) {
+        error("CLIENT: ERROR opening text file");
+    }
 
-int main() {
-    printf("Hello World!\n");
+    FILE *keyFile = fopen(argv[2], "r");
+    if (keyFile == NULL) {
+        fclose(textFile);
+        error("CLIENT: ERROR opening key file");
+    }
+    if (fgets(buffer_text, sizeof(buffer_text), textFile) == NULL) {
+        fclose(textFile);
+        fclose(keyFile);
+        error("CLIENT: ERROR reading text file");
+    }
+
+    if (fgets(buffer_key, sizeof(buffer_key), keyFile) == NULL) {
+        fclose(textFile);
+        fclose(keyFile);
+        error("CLIENT: ERROR reading key file");
+    }
+    // Remove the trailing \n that fgets adds
+    buffer_text[strcspn(buffer_text, "\n")] = '\0';
+    buffer_key[strcspn(buffer_key, "\n")] = '\0';
+    // Send message to server
+    // Write to the server
+    // printf("%s\n", buffer_text);
+    // printf("%s\n", buffer_key);
+    int net_text_len = htonl((int)strlen(buffer_text));
+    int net_key_len  = htonl((int)strlen(buffer_key));
+    charsWritten = 0;
+    charsWritten = send(socketFD, ((char *)&net_text_len), sizeof(net_text_len), 0);
+    if (charsWritten < 0 || charsWritten == 0){
+        error("did not send text length");
+    }
+
+    charsWritten = send(socketFD, ((char *)&net_key_len), sizeof(net_key_len), 0);
+    if (charsWritten < 0 || charsWritten == 0){
+        error("did not send key length");
+    }
+
+    charsWritten = send(socketFD, (buffer_text), strlen(buffer_text), 0);
+    if (charsWritten < 0 || charsWritten == 0){
+        error("did not send text ");
+    }
+
+    charsWritten = send(socketFD, (buffer_key), strlen(buffer_key), 0);
+    if (charsWritten < 0 || charsWritten == 0){
+        error("did not send key");
+    }
+
+    // Get return message from server
+    // Clear out the buffer again for reuse
+    memset(buffer_text, '\0', sizeof(buffer_text));
+    
+    // Read data from the socket, leaving \0 at end
+    charsReadText = recv(socketFD, buffer_text, sizeof(buffer_text) - 1, 0);
+
+    if (charsReadText < 0)
+    {
+        error("CLIENT: ERROR reading from socket");
+    }
+    printf("%s\n", buffer_text);
+    // Close the socket
+    close(socketFD);
     return 0;
 }
