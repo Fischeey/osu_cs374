@@ -97,8 +97,8 @@ int main(int argc, char *argv[])
     buffer_key[strcspn(buffer_key, "\n")] = '\0';
     // Send message to server
     // Write to the server
-    printf("%s\n", buffer_text);
-    printf("%s\n", buffer_key);
+    // printf("%s\n", buffer_text);
+    // printf("%s\n", buffer_key);
     int net_text_len = htonl((int)strlen(buffer_text));
     int net_key_len  = htonl((int)strlen(buffer_key));
     charsWritten = 0;
@@ -137,7 +137,7 @@ int main(int argc, char *argv[])
     {
         error("CLIENT: ERROR reading from socket");
     }
-    printf("CLIENT: I received this from the server: \"%s\"\n", buffer_text);
+    //printf("CLIENT: I received this from the server: \"%s\"\n", buffer_text);
     // Close the socket
     close(socketFD);
     return 0;

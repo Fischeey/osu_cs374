@@ -66,9 +66,9 @@ int main(int argc, char *argv[])
         {
             error("ERROR on accept");
         }
-        printf("SERVER: Connected to client running at host %d port %d\n",
-               ntohs(clientAddress.sin_addr.s_addr),
-               ntohs(clientAddress.sin_port));
+        // printf("SERVER: Connected to client running at host %d port %d\n",
+        //        ntohs(clientAddress.sin_addr.s_addr),
+        //        ntohs(clientAddress.sin_port));
         // Get the message from the client and display it
         memset(buffer, '\0', 256);
         // Read the client's message from the socket
@@ -108,8 +108,8 @@ int main(int argc, char *argv[])
             error("SERVER: ERROR reading key");
         }
 
-        printf("SERVER: text (%u): \"%s\"\n", text_len, recv_text);
-        printf("SERVER: key  (%u): \"%s\"\n", key_len, recv_key);
+        // printf("SERVER: text (%u): \"%s\"\n", text_len, recv_text);
+        // printf("SERVER: key  (%u): \"%s\"\n", key_len, recv_key);
        
         
 
@@ -142,7 +142,6 @@ int main(int argc, char *argv[])
                 buffer[i] = 'A' + buffer_val;
             }
 
-            printf("buff:%d\n", buffer_val);
         }
         printf("%s\n", buffer);
         free(recv_text);
