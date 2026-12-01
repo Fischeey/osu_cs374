@@ -77,14 +77,18 @@ int main(int argc, char *argv[])
 
 
 
-        char client_code[3];
-        int n = recv(connectionSocket, client_code, 3, 0);
+
+        char client_code[4] = {0};
+        ssize_t n = recv(connectionSocket, client_code, 3, 0);
         if (n <= 0) {
-            error("SERVER: ERROR reading text length");
+            fprintf(stderr, "SERVER: ERROR reading client handshake\n");
+            close(connectionSocket);
+            exit(1);
         }
-        if (strcmp(client_code, "dec")!=0){
-            perror("SERVER: NOT DECRYPTION CLIENT SENDING REQUEST TO PORT");
-            exit(2);
+        if (n < 3 || strncmp(client_code, "dec", 3) != 0) {
+            fprintf(stderr, "SERVER: Rejected non-decryption client connection\n");
+            close(connectionSocket);
+            exit(1);
         }
 
 
