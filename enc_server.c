@@ -5,6 +5,8 @@
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
+
+
 // Error function used for reporting issues
 void error(const char *msg)
 {
@@ -70,19 +72,25 @@ int main(int argc, char *argv[])
         // Get the message from the client and display it
         memset(buffer, '\0', 256);
         // Read the client's message from the socket
-        uint32_t net_text_len = 0, net_key_len = 0;
+        int net_text_len = 0, net_key_len = 0;
+
+
+
+
+
+
 
         int n = recv(connectionSocket, &net_text_len, sizeof(net_text_len), 0);
         if (n <= 0) {
             error("SERVER: ERROR reading text length");
         }
-        uint32_t text_len = ntohl(net_text_len);
+        int text_len = ntohl(net_text_len);
 
         n = recv(connectionSocket, &net_key_len, sizeof(net_key_len), 0);
         if (n <= 0) {
             error("SERVER: ERROR reading key length");
         }
-        uint32_t key_len = ntohl(net_key_len);
+        int key_len = ntohl(net_key_len);
 
         char *recv_text = calloc(text_len + 1, 1);
         char *recv_key = calloc(key_len + 1, 1);
@@ -102,7 +110,41 @@ int main(int argc, char *argv[])
 
         printf("SERVER: text (%u): \"%s\"\n", text_len, recv_text);
         printf("SERVER: key  (%u): \"%s\"\n", key_len, recv_key);
+       
+        
 
+        
+        
+        for (size_t i = 0; recv_text[i] != '\0'; i++) {
+            int text_val = 0;
+            int key_val = 0;
+            if (recv_text[i] == ' '){
+                text_val = 27;
+            } else {
+                text_val = recv_text[i]- 'A' + 0;
+            }
+            if (recv_key[i] == ' '){
+                key_val = 27;
+            } else {
+                key_val = recv_key[i]- 'A' + 0;
+            }
+            int buffer_val = text_val + key_val;
+            
+            if (buffer_val > 26){
+                buffer_val = buffer_val - 27;
+            }
+            if (buffer_val > 26){
+                buffer_val = buffer_val - 27;
+            }
+            if (buffer_val == 26){
+                buffer[i] = ' ';
+            } else {
+                buffer[i] = 'A' + buffer_val;
+            }
+
+            printf("buff:%d\n", buffer_val);
+        }
+        printf("%s\n", buffer);
         free(recv_text);
         free(recv_key);
         // Send a Success message back to the client

@@ -67,37 +67,57 @@ int main(int argc, char *argv[])
         error("CLIENT: ERROR connecting");
     }
     // Get input message from user
-    printf("CLIENT: Enter text to send to the server, and then hit enter: ");
     // Clear out the buffer array
     memset(buffer_text, '\0', sizeof(buffer_text));
     memset(buffer_key, '\0', sizeof(buffer_key));
     // Get input from the user, trunc to buffer - 1 chars, leaving \0
-    fgets(buffer_text, sizeof(buffer_text) - 1, stdin);
-    fgets(buffer_key, sizeof(buffer_key) - 1, stdin);
+    FILE *textFile = fopen(argv[1], "r");
+    if (textFile == NULL) {
+        error("CLIENT: ERROR opening text file");
+    }
+
+    FILE *keyFile = fopen(argv[2], "r");
+    if (keyFile == NULL) {
+        fclose(textFile);
+        error("CLIENT: ERROR opening key file");
+    }
+    if (fgets(buffer_text, sizeof(buffer_text), textFile) == NULL) {
+        fclose(textFile);
+        fclose(keyFile);
+        error("CLIENT: ERROR reading text file");
+    }
+
+    if (fgets(buffer_key, sizeof(buffer_key), keyFile) == NULL) {
+        fclose(textFile);
+        fclose(keyFile);
+        error("CLIENT: ERROR reading key file");
+    }
     // Remove the trailing \n that fgets adds
     buffer_text[strcspn(buffer_text, "\n")] = '\0';
     buffer_key[strcspn(buffer_key, "\n")] = '\0';
     // Send message to server
     // Write to the server
-    uint32_t net_text_len = htonl((uint32_t)strlen(buffer_text));
-    uint32_t net_key_len  = htonl((uint32_t)strlen(buffer_key));
+    printf("%s\n", buffer_text);
+    printf("%s\n", buffer_key);
+    int net_text_len = htonl((int)strlen(buffer_text));
+    int net_key_len  = htonl((int)strlen(buffer_key));
     charsWritten = 0;
-    charsWritten = send(socketFD, ((char *)&net_text_len) + charsWritten, sizeof(strlen(buffer_text)) - charsWritten, 0);
+    charsWritten = send(socketFD, ((char *)&net_text_len), sizeof(net_text_len), 0);
     if (charsWritten < 0 || charsWritten == 0){
         error("did not send text length");
     }
-    charsWritten = 0;
-    charsWritten = send(socketFD, ((char *)&net_key_len) + charsWritten + charsWritten, sizeof(strlen(buffer_key)) - charsWritten, 0);
+
+    charsWritten = send(socketFD, ((char *)&net_key_len), sizeof(net_key_len), 0);
     if (charsWritten < 0 || charsWritten == 0){
         error("did not send key length");
     }
-    charsWritten = 0;
-    charsWritten = send(socketFD, (buffer_text) + charsWritten, strlen(buffer_key) - charsWritten, 0);
+
+    charsWritten = send(socketFD, (buffer_text), strlen(buffer_text), 0);
     if (charsWritten < 0 || charsWritten == 0){
         error("did not send text ");
     }
-    charsWritten = 0;
-    charsWritten = send(socketFD, (buffer_key) + charsWritten, strlen(buffer_key) - charsWritten, 0);
+
+    charsWritten = send(socketFD, (buffer_key), strlen(buffer_key), 0);
     if (charsWritten < 0 || charsWritten == 0){
         error("did not send key");
     }
@@ -105,7 +125,7 @@ int main(int argc, char *argv[])
     // Get return message from server
     // Clear out the buffer again for reuse
     memset(buffer_text, '\0', sizeof(buffer_text));
-    memset(buffer_key, '\0', sizeof(buffer_text));
+    memset(buffer_key, '\0', sizeof(buffer_key));
     // Read data from the socket, leaving \0 at end
     charsReadText = recv(socketFD, buffer_text, sizeof(buffer_text) - 1, 0);
     charsReadKey = recv(socketFD, buffer_key, sizeof(buffer_key) - 1, 0);
