@@ -160,6 +160,7 @@ int main(int argc, char *argv[])
     }
     // Get return message from server
     // Clear out the buffer again for reuse
+            int buffer_len = strlen(buffer_text);
     memset(buffer_text, '\0', sizeof(buffer_text));
     
     // Read data from the socket, leaving \0 at end
@@ -167,7 +168,7 @@ int main(int argc, char *argv[])
         
     int charsRead = 0;
         charsRemaning = 0;
-        int buffer_len = strlen(buffer_text);
+       
         while(charsRead < buffer_len){
             charsRemaning = buffer_len - charsRead;
             if (charsRemaning > 1000){

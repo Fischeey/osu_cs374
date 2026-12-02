@@ -70,7 +70,7 @@ int main(int argc, char *argv[])
         //        ntohs(clientAddress.sin_addr.s_addr),
         //        ntohs(clientAddress.sin_port));
         // Get the message from the client and display it
-        memset(buffer, '\0', 256);
+        memset(buffer, '\0', sizeof(buffer));
         // Read the client's message from the socket
         int net_text_len = 0, net_key_len = 0;
 
