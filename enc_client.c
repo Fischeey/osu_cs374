@@ -44,8 +44,8 @@ int main(int argc, char *argv[])
 {
     int socketFD, charsWritten, charsReadText, charsReadKey;
     struct sockaddr_in serverAddress;
-    char buffer_text[64000];
-    char buffer_key[64000];
+    char buffer_text[72000];
+    char buffer_key[72000];
     // Check usage & args
     if (argc < 4)
     {
@@ -112,27 +112,50 @@ int main(int argc, char *argv[])
     if (charsWritten < 0 || charsWritten == 0){
         error("did not send text length");
     }
-    charsWritten = 0;
+    
     charsWritten = send(socketFD, ((char *)&net_text_len), sizeof(net_text_len), 0);
     if (charsWritten < 0 || charsWritten == 0){
         error("did not send text length");
     }
-
+    
     charsWritten = send(socketFD, ((char *)&net_key_len), sizeof(net_key_len), 0);
     if (charsWritten < 0 || charsWritten == 0){
         error("did not send key length");
     }
 
-    charsWritten = send(socketFD, (buffer_text), strlen(buffer_text), 0);
-    if (charsWritten < 0 || charsWritten == 0){
-        error("did not send text ");
+
+
+
+
+    charsWritten = 0;
+    int charsRemaning = 0;
+    int totalLen = strlen(buffer_text);
+    while(charsWritten < totalLen){
+        charsRemaning = totalLen - charsWritten;
+        if (charsRemaning > 1000){
+            charsRemaning = 1000;
+        }
+
+        charsWritten += send(socketFD, (buffer_text + charsWritten), charsRemaning, 0);
+        if (charsWritten < 0 || charsWritten == 0){
+            error("did not send text ");
+        }
     }
 
-    charsWritten = send(socketFD, (buffer_key), strlen(buffer_key), 0);
-    if (charsWritten < 0 || charsWritten == 0){
-        error("did not send key");
-    }
+    charsWritten = 0;
+    charsRemaning = 0;
+    totalLen = strlen(buffer_key);
+    while(charsWritten < totalLen){
+        charsRemaning = totalLen - charsWritten;
+        if (charsRemaning > 1000){
+            charsRemaning = 1000;
+        }
 
+        charsWritten += send(socketFD, (buffer_key + charsWritten), charsRemaning, 0);
+        if (charsWritten < 0 || charsWritten == 0){
+            error("did not send key ");
+        }
+    }
     // Get return message from server
     // Clear out the buffer again for reuse
     memset(buffer_text, '\0', sizeof(buffer_text));

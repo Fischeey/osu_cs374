@@ -29,7 +29,7 @@ void setupAddressStruct(struct sockaddr_in *address,
 int main(int argc, char *argv[])
 {
     int connectionSocket, charsRead;
-    char buffer[64000];
+    char buffer[72000];
     struct sockaddr_in serverAddress, clientAddress;
     socklen_t sizeOfClientInfo = sizeof(clientAddress);
     // Check usage & args
@@ -110,14 +110,31 @@ int main(int argc, char *argv[])
             error("SERVER: ERROR allocating memory");
         }
 
-        n = recv(connectionSocket, recv_text, text_len, 0);
-        if (n <= 0) {
-            error("SERVER: ERROR reading text");
-        }
+        charsRead = 0;
+        int charsRemaning = 0;
+        while(charsRead < text_len){
+            charsRemaning = text_len - charsRead;
+            if (charsRemaning > 1000){
+                charsRemaning = 1000;
+            }
 
-        n = recv(connectionSocket, recv_key, key_len, 0);
-        if (n <= 0) {
-            error("SERVER: ERROR reading key");
+            charsRead += recv(connectionSocket, (recv_text + charsRead), charsRemaning, 0);
+            if (charsRead < 0 || charsRead == 0){
+                error("SERVER: ERROR reading text");
+            }
+        }
+        charsRead = 0;
+        charsRemaning = 0;
+        while(charsRead < key_len){
+            charsRemaning = key_len - charsRead;
+            if (charsRemaning > 1000){
+                charsRemaning = 1000;
+            }
+
+            charsRead += recv(connectionSocket, (recv_key + charsRead), charsRemaning, 0);
+            if (charsRead < 0 || charsRead == 0){
+                error("SERVER: ERROR reading text");
+            }
         }
 
 
