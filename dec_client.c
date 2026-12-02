@@ -133,7 +133,7 @@ int main(int argc, char *argv[])
         }
 
         int sent = send(socketFD, (buffer_text + charsWritten), charsRemaning, 0);
-        if (charsWritten < 0 || charsWritten == 0){
+        if (sent < 0 || sent == 0){
             error("did not send text ");
         }
         charsWritten += sent;
@@ -154,7 +154,7 @@ int main(int argc, char *argv[])
         }
 
         int sent =  send(socketFD, (buffer_key + charsWritten), charsRemaning, 0);
-        if (charsWritten < 0 || charsWritten == 0){
+        if (sent < 0 || sent == 0){
             error("did not send key ");
         }
         charsWritten += sent;
@@ -167,7 +167,7 @@ int main(int argc, char *argv[])
     // Read data from the socket, leaving \0 at end
     int charsRead = 0;
         charsRemaning = 0;
-        int buffer_len = sizeof(buffer_text) - 1;
+        int buffer_len = strlen(buffer_text);
         while(charsRead < buffer_len){
             charsRemaning = buffer_len - charsRead;
             if (charsRemaning > 1000){
@@ -175,7 +175,7 @@ int main(int argc, char *argv[])
             }
 
             int rec = recv(socketFD, (buffer_text + charsRead), charsRemaning, 0);
-            if (charsRead < 0 || charsRead == 0){
+            if (rec < 0 || rec == 0){
                 error("SERVER: ERROR reading socket");
             }
             charsRead += rec;

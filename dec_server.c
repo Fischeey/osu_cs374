@@ -119,7 +119,7 @@ int main(int argc, char *argv[])
             }
 
             int rec = recv(connectionSocket, (recv_text + charsRead), charsRemaning, 0);
-            if (charsRead < 0 || charsRead == 0){
+            if (rec < 0 || rec == 0){
                 error("SERVER: ERROR reading text");
             }
             charsRead += rec;
@@ -133,7 +133,7 @@ int main(int argc, char *argv[])
             }
 
             int rec = recv(connectionSocket, (recv_key + charsRead), charsRemaning, 0);
-            if (charsRead < 0 || charsRead == 0){
+            if (rec < 0 || rec == 0){
                 error("SERVER: ERROR reading text");
             }
             charsRead += rec;
@@ -190,7 +190,7 @@ int main(int argc, char *argv[])
         }
 
         int sent= send(connectionSocket, (buffer + charsWritten), charsRemaning, 0);
-        if (charsWritten < 0 || charsWritten == 0){
+        if (sent < 0 || sent == 0){
             error("ERROR SERVER : send to socket ");
         }
         charsWritten += sent;
