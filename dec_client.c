@@ -132,10 +132,11 @@ int main(int argc, char *argv[])
             charsRemaning = 1000;
         }
 
-        charsWritten += send(socketFD, (buffer_text + charsWritten), charsRemaning, 0);
+        int sent = send(socketFD, (buffer_text + charsWritten), charsRemaning, 0);
         if (charsWritten < 0 || charsWritten == 0){
             error("did not send text ");
         }
+        charsWritten += sent;
     }
 
 
@@ -152,10 +153,11 @@ int main(int argc, char *argv[])
             charsRemaning = 1000;
         }
 
-        charsWritten += send(socketFD, (buffer_key + charsWritten), charsRemaning, 0);
+        int sent =  send(socketFD, (buffer_key + charsWritten), charsRemaning, 0);
         if (charsWritten < 0 || charsWritten == 0){
             error("did not send key ");
         }
+        charsWritten += sent;
     }
 
     // Get return message from server
@@ -163,12 +165,21 @@ int main(int argc, char *argv[])
     memset(buffer_text, '\0', sizeof(buffer_text));
     
     // Read data from the socket, leaving \0 at end
-    charsReadText = recv(socketFD, buffer_text, sizeof(buffer_text) - 1, 0);
+    int charsRead = 0;
+        charsRemaning = 0;
+        int buffer_len = sizeof(buffer_text) - 1;
+        while(charsRead < buffer_len){
+            charsRemaning = buffer_len - charsRead;
+            if (charsRemaning > 1000){
+                charsRemaning = 1000;
+            }
 
-    if (charsReadText < 0)
-    {
-        error("CLIENT: ERROR reading from socket");
-    }
+            int rec = recv(socketFD, (buffer_text + charsRead), charsRemaning, 0);
+            if (charsRead < 0 || charsRead == 0){
+                error("SERVER: ERROR reading socket");
+            }
+            charsRead += rec;
+        }
     printf("%s\n", buffer_text);
     // Close the socket
     close(socketFD);

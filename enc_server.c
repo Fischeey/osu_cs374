@@ -120,10 +120,11 @@ int main(int argc, char *argv[])
                 charsRemaning = 1000;
             }
 
-            charsRead += recv(connectionSocket, (recv_text + charsRead), charsRemaning, 0);
+            int rec = recv(connectionSocket, (recv_text + charsRead), charsRemaning, 0);
             if (charsRead < 0 || charsRead == 0){
                 error("SERVER: ERROR reading text");
             }
+            charsRead += rec;
         }
         charsRead = 0;
         charsRemaning = 0;
@@ -133,10 +134,11 @@ int main(int argc, char *argv[])
                 charsRemaning = 1000;
             }
 
-            charsRead += recv(connectionSocket, (recv_key + charsRead), charsRemaning, 0);
+            int rec = recv(connectionSocket, (recv_key + charsRead), charsRemaning, 0);
             if (charsRead < 0 || charsRead == 0){
                 error("SERVER: ERROR reading text");
             }
+            charsRead += rec;
         }
 
 
@@ -190,12 +192,24 @@ int main(int argc, char *argv[])
         free(recv_text);
         free(recv_key);
         // Send a Success message back to the client
-        charsRead = send(connectionSocket,
-                        buffer, strlen(buffer), 0);
-        if (charsRead < 0)
-        {
-            error("ERROR writing to socket");
+
+
+
+    int charsWritten = 0;
+    charsRemaning = 0;
+    int totalLen =  strlen(buffer);
+    while(charsWritten < totalLen){
+        charsRemaning = totalLen - charsWritten;
+        if (charsRemaning > 1000){
+            charsRemaning = 1000;
         }
+
+        int sent= send(connectionSocket, (buffer + charsWritten), charsRemaning, 0);
+        if (charsWritten < 0 || charsWritten == 0){
+            error("ERROR SERVER : send to socket ");
+        }
+        charsWritten += sent;
+    }
         // Close the connection socket for this client
         close(connectionSocket);
     }
