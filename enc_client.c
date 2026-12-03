@@ -86,7 +86,20 @@ int main(int argc, char *argv[])
         fclose(keyFile);
         error("CLIENT: ERROR reading text file");
     }
+    for (size_t i = 0; buffer_text[i] != '\0'; i++) {
+        int text_val = 0;
+        int key_val = 0;
+        if (buffer_text[i] == ' '){
+            text_val = 26;
+        } else {
+            text_val = buffer_text[i]- 'A' + 0;
+        }
+        if (text_val < 0 || text_val > 26){
+            fprintf(stderr, "SERVER: invalid character in input\n");
+            exit(1);
+        }
 
+    }
     if (fgets(buffer_key, sizeof(buffer_key), keyFile) == NULL) {
         fclose(textFile);
         fclose(keyFile);
@@ -158,6 +171,7 @@ int main(int argc, char *argv[])
         }
         charsWritten += sent;
     }
+
     // Get return message from server
     // Clear out the buffer again for reuse
             int buffer_len = strlen(buffer_text);
