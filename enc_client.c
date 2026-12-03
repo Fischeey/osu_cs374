@@ -54,20 +54,7 @@ int main(int argc, char *argv[])
         exit(0);
     }
 
-    // Create a socket
-    socketFD = socket(AF_INET, SOCK_STREAM, 0);
-    if (socketFD < 0)
-    {
-        error("CLIENT: ERROR opening socket");
-    }
-    // Set up the server address struct
-    setupAddressStruct(&serverAddress, atoi(argv[3]), "localhost");
-    // Connect to server
-    if (connect(socketFD, (struct sockaddr *)&serverAddress, sizeof(serverAddress)) <
-        0)
-    {
-        error("CLIENT: ERROR connecting");
-    }
+
     // Get input message from user
     // Clear out the buffer array
     memset(buffer_text, '\0', sizeof(buffer_text));
@@ -115,12 +102,25 @@ int main(int argc, char *argv[])
             text_val = buffer_text[i]- 'A' + 0;
         }
         if (text_val < 0 || text_val > 26){
-            fprintf(stderr, "invalid character in input\n");
+            fprintf(stderr, "enc_client error: input contains bad characters\n");
             exit(1);
         }
     }
 
-
+    // Create a socket
+    socketFD = socket(AF_INET, SOCK_STREAM, 0);
+    if (socketFD < 0)
+    {
+        error("CLIENT: ERROR opening socket");
+    }
+    // Set up the server address struct
+    setupAddressStruct(&serverAddress, atoi(argv[3]), "localhost");
+    // Connect to server
+    if (connect(socketFD, (struct sockaddr *)&serverAddress, sizeof(serverAddress)) <
+        0)
+    {
+        error("CLIENT: ERROR connecting");
+    }
     // Write to the server
     int net_text_len = htonl((int)strlen(buffer_text));
     int net_key_len  = htonl((int)strlen(buffer_key));
