@@ -58,8 +58,26 @@ int main(int argc, char *argv[])
     // Accept a connection, blocking if one is not available until one connects
     while (1)
     {
-        // Accept the connection request which creates a connection socket
-        connectionSocket = accept(listenSocket,
+
+
+
+
+
+
+
+
+            int spawnpid = -5;
+            fflush(stdout);
+            // If fork is successful, the value of spawnpid will be 0 in the child and will be the child's pid in the parent
+            spawnpid = fork();
+            switch (spawnpid)//runs the switch for whether the one being run is a child or parent
+            {
+            case -1:
+                //fail
+                exit(1);
+                break;
+            case 0:
+connectionSocket = accept(listenSocket,
                                   (struct sockaddr *)&clientAddress,
                                   &sizeOfClientInfo);
         if (connectionSocket < 0)
@@ -179,9 +197,94 @@ int main(int argc, char *argv[])
         
         free(recv_text);
         free(recv_key);
+                exit(1);
+            default:
+                //parent manages the child
+                
+                int childStatus = 0;
+                // if (curr_command->is_bg && !foreground_only)
+                // {
+                //     printf("background pid is %d\n", spawnpid);
+                //     fflush(stdout);
+                // }
+                // else
+                // {
+                //     waitpid(spawnpid, &childStatus, 0);
+                //     // Update foreground exit / signal status here
+                // }
+
+                if (WIFEXITED(childStatus))
+                {
+                    // Normal exit (e.g., exit(0), exit(1), or returning from main)
+                    int code = WEXITSTATUS(childStatus);
+
+                }
+                else if (WIFSIGNALED(childStatus))
+                {
+                    // Terminated by an unhandled signal (e.g., SIGTERM, SIGKILL)x
+                    int sig = WTERMSIG(childStatus);
+
+                }
+                fflush(stdout);
+                break;
+
+
+            }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        // Accept the connection request which creates a connection socket
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         // Send a Success message back to the client
     int charsWritten = 0;
-    charsRemaning = 0;
+    int charsRemaning = 0;
     int totalLen =  strlen(buffer);
     while(charsWritten < totalLen){
         charsRemaning = totalLen - charsWritten;
