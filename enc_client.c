@@ -42,16 +42,18 @@ void setupAddressStruct(struct sockaddr_in *address,
 }
 int main(int argc, char *argv[])
 {
+    //variable initializations
     int socketFD, charsWritten, charsReadText, charsReadKey;
     struct sockaddr_in serverAddress;
     char buffer_text[72000];
     char buffer_key[72000];
-    // Check usage & args
+    // checking for required number of arguments
     if (argc < 4)
     {
         fprintf(stderr, "USAGE: %s hostname port\n", argv[0]);
         exit(0);
     }
+
     // Create a socket
     socketFD = socket(AF_INET, SOCK_STREAM, 0);
     if (socketFD < 0)
@@ -70,7 +72,9 @@ int main(int argc, char *argv[])
     // Clear out the buffer array
     memset(buffer_text, '\0', sizeof(buffer_text));
     memset(buffer_key, '\0', sizeof(buffer_key));
-    // Get input from the user, trunc to buffer - 1 chars, leaving \0
+
+
+    // Get text file data 
     FILE *textFile = fopen(argv[1], "r");
     if (textFile == NULL) {
         error("CLIENT: ERROR opening text file");
@@ -80,12 +84,12 @@ int main(int argc, char *argv[])
         fclose(textFile);
         error("CLIENT: ERROR opening key file");
     }
+    //move file data into a single string
     if (fgets(buffer_text, sizeof(buffer_text), textFile) == NULL) {
         fclose(textFile);
         fclose(keyFile);
         error("CLIENT: ERROR reading text file");
     }
-
     if (fgets(buffer_key, sizeof(buffer_key), keyFile) == NULL) {
         fclose(textFile);
         fclose(keyFile);
@@ -100,6 +104,8 @@ int main(int argc, char *argv[])
     // Remove the trailing \n that fgets adds
     buffer_text[strcspn(buffer_text, "\n")] = '\0';
     buffer_key[strcspn(buffer_key, "\n")] = '\0';
+
+    //make sure all the characters are valid, this was in the servers but it wasnt being caught by the autograder
     for (size_t i = 0; buffer_text[i] != '\0'; i++) {
         int text_val = 0;
         int key_val = 0;
@@ -109,14 +115,13 @@ int main(int argc, char *argv[])
             text_val = buffer_text[i]- 'A' + 0;
         }
         if (text_val < 0 || text_val > 26){
-            fprintf(stderr, "SERVER: invalid character in input\n");
+            fprintf(stderr, "invalid character in input\n");
             exit(1);
         }
     }
-    // Send message to server
+
+
     // Write to the server
-    // printf("%s\n", buffer_text);
-    // printf("%s\n", buffer_key);
     int net_text_len = htonl((int)strlen(buffer_text));
     int net_key_len  = htonl((int)strlen(buffer_key));
     charsWritten = 0;
@@ -138,7 +143,8 @@ int main(int argc, char *argv[])
 
 
 
-
+    //loop through sends, stopping at 1000 characters
+    //first send is for the text file
     charsWritten = 0;
     int charsRemaning = 0;
     int totalLen = strlen(buffer_text);
@@ -155,6 +161,7 @@ int main(int argc, char *argv[])
         charsWritten += sent;
     }
 
+    //send for the key file
     charsWritten = 0;
     charsRemaning = 0;
     totalLen = strlen(buffer_key);
@@ -176,25 +183,24 @@ int main(int argc, char *argv[])
             int buffer_len = strlen(buffer_text);
     memset(buffer_text, '\0', sizeof(buffer_text));
     
+
     // Read data from the socket, leaving \0 at end
-
-        
     int charsRead = 0;
-        charsRemaning = 0;
-       
-        while(charsRead < buffer_len){
-            charsRemaning = buffer_len - charsRead;
-            if (charsRemaning > 1000){
-                charsRemaning = 1000;
-            }
-
-            int rec = recv(socketFD, (buffer_text + charsRead), charsRemaning, 0);
-            if (rec < 0 || rec == 0){
-                error("SERVER: ERROR reading socket");
-            }
-            charsRead += rec;
+    charsRemaning = 0;
+    
+    while(charsRead < buffer_len){
+        charsRemaning = buffer_len - charsRead;
+        if (charsRemaning > 1000){
+            charsRemaning = 1000;
         }
 
+        int rec = recv(socketFD, (buffer_text + charsRead), charsRemaning, 0);
+        if (rec < 0 || rec == 0){
+            error("SERVER: ERROR reading socket");
+        }
+        charsRead += rec;
+    }
+    //print out the output from the server
     printf("%s\n", buffer_text);
     // Close the socket
     close(socketFD);

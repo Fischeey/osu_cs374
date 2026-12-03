@@ -58,221 +58,159 @@ int main(int argc, char *argv[])
     // Accept a connection, blocking if one is not available until one connects
     while (1)
     {
+        //recieve information from the clients
+        connectionSocket = accept(listenSocket,
+                            (struct sockaddr *)&clientAddress,
+                            &sizeOfClientInfo);
+        if (connectionSocket < 0)
+        {
+            error("ERROR on accept");
+        }
 
 
+        //the fork and switch code im re-using from the previous assignment
+        int spawnpid = -5;
+        fflush(stdout);
+        // If fork is successful, the value of spawnpid will be 0 in the child and will be the child's pid in the parent
+        spawnpid = fork();
+        switch (spawnpid)//runs the switch for whether the one being run is a child or parent
+        {
+        case -1:
+            //fail
+            exit(1);
+            break;
+        case 0:
+            //the child, runs the function
 
+            // Get the message from the client and display it
+            memset(buffer, '\0', sizeof(buffer));
+            int net_text_len = 0, net_key_len = 0;
 
-
-
-
-
-                connectionSocket = accept(listenSocket,
-                                  (struct sockaddr *)&clientAddress,
-                                  &sizeOfClientInfo);
-                if (connectionSocket < 0)
-                {
-                    error("ERROR on accept");
-                }
-
-
-
-
-
-
-            int spawnpid = -5;
-            fflush(stdout);
-            // If fork is successful, the value of spawnpid will be 0 in the child and will be the child's pid in the parent
-            spawnpid = fork();
-            switch (spawnpid)//runs the switch for whether the one being run is a child or parent
-            {
-            case -1:
-                //fail
-                exit(1);
-                break;
-            case 0:
-                //the child, runs the function
-
-                // printf("SERVER: Connected to client running at host %d port %d\n",
-                //        ntohs(clientAddress.sin_addr.s_addr),
-                //        ntohs(clientAddress.sin_port));
-                // Get the message from the client and display it
-                memset(buffer, '\0', sizeof(buffer));
-                int net_text_len = 0, net_key_len = 0;
-
-                char client_code[4] = {0};
-                int n = recv(connectionSocket, client_code, 3, 0);
-                if (n <= 0) {
-                    fprintf(stderr, "SERVER: ERROR reading client handshake\n");
-                    close(connectionSocket);
-                    exit(1);
-                }
-                if (n < 3 || strncmp(client_code, "enc", 3) != 0) {
-                    fprintf(stderr, "SERVER: Rejected non-encryption client connection\n");
-                    close(connectionSocket);
-                    exit(1);
-                }
-
-                n = recv(connectionSocket, &net_text_len, sizeof(net_text_len), 0);
-                if (n <= 0) {
-                    perror("SERVER: ERROR reading text length");
-                    
-                }
-                int text_len = ntohl(net_text_len);
-
-                n = recv(connectionSocket, &net_key_len, sizeof(net_key_len), 0);
-                if (n <= 0) {
-                    error("SERVER: ERROR reading key length");
-                }
-                int key_len = ntohl(net_key_len);
-
-                char *recv_text = calloc(text_len + 1, 1);
-                char *recv_key = calloc(key_len + 1, 1);
-                if (!recv_text || !recv_key) {
-                    error("SERVER: ERROR allocating memory");
-                }
-
-
-
-
-                charsRead = 0;
-                int charsRemaning = 0;
-                while(charsRead < text_len){
-                    charsRemaning = text_len - charsRead;
-                    if (charsRemaning > 1000){
-                        charsRemaning = 1000;
-                    }
-
-                    int rec = recv(connectionSocket, (recv_text + charsRead), charsRemaning, 0);
-                    if (rec < 0 || rec == 0){
-                        error("SERVER: ERROR reading text");
-                    }
-                    charsRead += rec;
-                }
-                charsRead = 0;
-                charsRemaning = 0;
-                while(charsRead < key_len){
-                    charsRemaning = key_len - charsRead;
-                    if (charsRemaning > 1000){
-                        charsRemaning = 1000;
-                    }
-
-                    int rec = recv(connectionSocket, (recv_key + charsRead), charsRemaning, 0);
-                    if (rec < 0 || rec == 0){
-                        error("SERVER: ERROR reading text");
-                    }
-                    charsRead += rec;
-                }
-
-
-
-                for (size_t i = 0; recv_text[i] != '\0'; i++) {
-                    int text_val = 0;
-                    int key_val = 0;
-                    if (recv_text[i] == ' '){
-                        text_val = 26;
-                    } else {
-                        text_val = recv_text[i]- 'A' + 0;
-                    }
-                    if (text_val < 0 || text_val > 26){
-                        error("INCORRECT VALUE");
-                    }
-                    if (recv_key[i] == ' '){
-                        key_val = 26;
-                    } else {
-                        key_val = recv_key[i]- 'A' + 0;
-                    }
-                    int buffer_val = text_val + key_val;
-                    
-                    if (buffer_val > 26){
-                        buffer_val = buffer_val - 27;
-                    }
-                    if (buffer_val > 26){
-                        buffer_val = buffer_val - 27;
-                    }
-                    if (buffer_val == 26){
-                        buffer[i] = ' ';
-                    } else {
-                        buffer[i] = 'A' + buffer_val;
-                    }
-
-                }
-                // spawnpid is 0 in the child
-
-                // Only reached if execvp fails:
-                int charsWritten = 0;
-                charsRemaning = 0;
-                int totalLen =  strlen(buffer);
-                while(charsWritten < totalLen){
-                    charsRemaning = totalLen - charsWritten;
-                    if (charsRemaning > 1000){
-                        charsRemaning = 1000;
-                    }
-
-                    int sent= send(connectionSocket, (buffer + charsWritten), charsRemaning, 0);
-                    if (sent < 0 || sent == 0){
-                        error("ERROR SERVER : send to socket ");
-                    }
-                    charsWritten += sent;
-                }
-                free(recv_text);
-                free(recv_key);
+            char client_code[4] = {0};
+            //recieve the client code, and the string lengths
+            int n = recv(connectionSocket, client_code, 3, 0);
+            if (n <= 0) {
+                fprintf(stderr, "SERVER: ERROR reading client handshake\n");
                 close(connectionSocket);
                 exit(1);
-            default:
-                //parent manages the child
+            }
+            if (n < 3 || strncmp(client_code, "enc", 3) != 0) {
+                fprintf(stderr, "SERVER: Rejected non-encryption client connection\n");
+                close(connectionSocket);
+                exit(1);
+            }
+
+            n = recv(connectionSocket, &net_text_len, sizeof(net_text_len), 0);
+            if (n <= 0) {
+                perror("SERVER: ERROR reading text length");
                 
-                int childStatus = 0;
-                // if (curr_command->is_bg && !foreground_only)
-                // {
-                //     printf("background pid is %d\n", spawnpid);
-                //     fflush(stdout);
-                // }
-                // else
-                // {
-                //     waitpid(spawnpid, &childStatus, 0);
-                //     // Update foreground exit / signal status here
-                // }
+            }
+            int text_len = ntohl(net_text_len);
 
-                if (WIFEXITED(childStatus))
-                {
-                    // Normal exit (e.g., exit(0), exit(1), or returning from main)
-                    int code = WEXITSTATUS(childStatus);
+            n = recv(connectionSocket, &net_key_len, sizeof(net_key_len), 0);
+            if (n <= 0) {
+                error("SERVER: ERROR reading key length");
+            }
+            int key_len = ntohl(net_key_len);
 
-                }
-                else if (WIFSIGNALED(childStatus))
-                {
-                    // Terminated by an unhandled signal (e.g., SIGTERM, SIGKILL)x
-                    int sig = WTERMSIG(childStatus);
-
-                }
-                fflush(stdout);
-                break;
-
-
+            char *recv_text = calloc(text_len + 1, 1);
+            char *recv_key = calloc(key_len + 1, 1);
+            if (!recv_text || !recv_key) {
+                error("SERVER: ERROR allocating memory");
             }
 
 
 
+            //repeat the recieves for the text files, limit at 1000
+            charsRead = 0;
+            int charsRemaning = 0;
+            while(charsRead < text_len){
+                charsRemaning = text_len - charsRead;
+                if (charsRemaning > 1000){
+                    charsRemaning = 1000;
+                }
+
+                int rec = recv(connectionSocket, (recv_text + charsRead), charsRemaning, 0);
+                if (rec < 0 || rec == 0){
+                    error("SERVER: ERROR reading text");
+                }
+                charsRead += rec;
+            }
+            //recieve for the key file
+            charsRead = 0;
+            charsRemaning = 0;
+            while(charsRead < key_len){
+                charsRemaning = key_len - charsRead;
+                if (charsRemaning > 1000){
+                    charsRemaning = 1000;
+                }
+
+                int rec = recv(connectionSocket, (recv_key + charsRead), charsRemaning, 0);
+                if (rec < 0 || rec == 0){
+                    error("SERVER: ERROR reading text");
+                }
+                charsRead += rec;
+            }
 
 
+            //loop thruogh all the characters to do the encryption 
+            for (size_t i = 0; recv_text[i] != '\0'; i++) {
+                int text_val = 0;
+                int key_val = 0;
+                if (recv_text[i] == ' '){
+                    text_val = 26;
+                } else {
+                    text_val = recv_text[i]- 'A' + 0;
+                }
+                if (text_val < 0 || text_val > 26){
+                    error("INCORRECT VALUE");
+                }
+                if (recv_key[i] == ' '){
+                    key_val = 26;
+                } else {
+                    key_val = recv_key[i]- 'A' + 0;
+                }
+                int buffer_val = text_val + key_val;
+                
+                if (buffer_val > 26){
+                    buffer_val = buffer_val - 27;
+                }
+                if (buffer_val > 26){
+                    buffer_val = buffer_val - 27;
+                }
+                if (buffer_val == 26){
+                    buffer[i] = ' ';
+                } else {
+                    buffer[i] = 'A' + buffer_val;
+                }
+
+            }
+            
+
+            // send the information back to the client.
+            int charsWritten = 0;
+            charsRemaning = 0;
+            int totalLen =  strlen(buffer);
+            while(charsWritten < totalLen){
+                charsRemaning = totalLen - charsWritten;
+                if (charsRemaning > 1000){
+                    charsRemaning = 1000;
+                }
+
+                int sent= send(connectionSocket, (buffer + charsWritten), charsRemaning, 0);
+                if (sent < 0 || sent == 0){
+                    error("ERROR SERVER : send to socket ");
+                }
+                charsWritten += sent;
+            }
+            free(recv_text);
+            free(recv_key);
+                // Close the connection socket for this client
+            close(connectionSocket);
+            exit(1);
 
 
-
-
-
-        
-        
-
-
-
-
-        // Send a Success message back to the client
-
-
-
-
-        // Close the connection socket for this client
-        
+        }
     }
     // Close the listening socket
     close(listenSocket);

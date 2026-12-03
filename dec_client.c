@@ -42,6 +42,7 @@ void setupAddressStruct(struct sockaddr_in *address,
 }
 int main(int argc, char *argv[])
 {
+    //initialize
     int socketFD, charsWritten, charsReadText, charsReadKey;
     struct sockaddr_in serverAddress;
     char buffer_text[72000];
@@ -70,7 +71,9 @@ int main(int argc, char *argv[])
     // Clear out the buffer array
     memset(buffer_text, '\0', sizeof(buffer_text));
     memset(buffer_key, '\0', sizeof(buffer_key));
-    // Get input from the user, trunc to buffer - 1 chars, leaving \0
+
+
+    // Get file data
     FILE *textFile = fopen(argv[1], "r");
     if (textFile == NULL) {
         error("CLIENT: ERROR opening text file");
@@ -103,11 +106,11 @@ int main(int argc, char *argv[])
     buffer_key[strcspn(buffer_key, "\n")] = '\0';
     // Send message to server
     // Write to the server
-    // printf("%s\n", buffer_text);
-    // printf("%s\n", buffer_key);
+
     int net_text_len = htonl((int)strlen(buffer_text));
     int net_key_len  = htonl((int)strlen(buffer_key));
     charsWritten = 0;
+    //send the client code and file sizes
     charsWritten = send(socketFD, "dec", 3, 0);
     if (charsWritten < 0 || charsWritten == 0){
         error("did not send text length");
@@ -123,6 +126,7 @@ int main(int argc, char *argv[])
         error("did not send key length");
     }
 
+    //send text file data to the server
     charsWritten = 0;
     int charsRemaning = 0;
     int totalLen = strlen(buffer_text);
@@ -138,12 +142,6 @@ int main(int argc, char *argv[])
         }
         charsWritten += sent;
     }
-
-
-
-
-
-
     charsWritten = 0;
     charsRemaning = 0;
     totalLen = strlen(buffer_key);
@@ -165,7 +163,7 @@ int main(int argc, char *argv[])
     int buffer_len = strlen(buffer_text);
     memset(buffer_text, '\0', sizeof(buffer_text));
     
-    // Read data from the socket, leaving \0 at end
+    // Read data from the socket
     int charsRead = 0;
         charsRemaning = 0;
         while(charsRead < buffer_len){

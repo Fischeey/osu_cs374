@@ -13,6 +13,7 @@ void error(const char *msg)
     perror(msg);
     exit(1);
 }
+
 // Set up the address struct for the server socket
 void setupAddressStruct(struct sockaddr_in *address,
                         int portNumber)
@@ -28,6 +29,7 @@ void setupAddressStruct(struct sockaddr_in *address,
 }
 int main(int argc, char *argv[])
 {
+    //create variables and string buffers
     int connectionSocket, charsRead;
     char buffer[72000];
     struct sockaddr_in serverAddress, clientAddress;
@@ -58,43 +60,33 @@ int main(int argc, char *argv[])
     // Accept a connection, blocking if one is not available until one connects
     while (1)
     {
-
-
-
-
-connectionSocket = accept(listenSocket,
-                                  (struct sockaddr *)&clientAddress,
-                                  &sizeOfClientInfo);
+        // Accept the connection request which creates a connection socket
+        connectionSocket = accept(listenSocket,
+            (struct sockaddr *)&clientAddress,
+            &sizeOfClientInfo);
         if (connectionSocket < 0)
         {
             error("ERROR on accept");
         }
 
 
+        //all the fork code is from the previous assignment
+        int spawnpid = -5;
+        fflush(stdout);
+        // If fork is successful, the value of spawnpid will be 0 in the child and will be the child's pid in the parent
+        spawnpid = fork();
+        switch (spawnpid)//runs the switch for whether the one being run is a child or parent
+        {
+        case -1:
+            //fail
+            exit(1);
+            break;
+        case 0:
 
-            int spawnpid = -5;
-            fflush(stdout);
-            // If fork is successful, the value of spawnpid will be 0 in the child and will be the child's pid in the parent
-            spawnpid = fork();
-            switch (spawnpid)//runs the switch for whether the one being run is a child or parent
-            {
-            case -1:
-                //fail
-                exit(1);
-                break;
-            case 0:
-
-        // printf("SERVER: Connected to client running at host %d port %d\n",
-        //        ntohs(clientAddress.sin_addr.s_addr),
-        //        ntohs(clientAddress.sin_port));
         // Get the message from the client and display it
         memset(buffer, '\0', sizeof(buffer));
         // Read the client's message from the socket
         int net_text_len = 0, net_key_len = 0;
-
-
-
-
 
         char client_code[4] = {0};
         ssize_t n = recv(connectionSocket, client_code, 3, 0);
@@ -109,7 +101,7 @@ connectionSocket = accept(listenSocket,
             exit(1);
         }
 
-
+        //recieve client code and string sizes
         n = recv(connectionSocket, &net_text_len, sizeof(net_text_len), 0);
         if (n <= 0) {
             error("SERVER: ERROR reading text length");
@@ -128,6 +120,7 @@ connectionSocket = accept(listenSocket,
             error("SERVER: ERROR allocating memory");
         }
 
+        //read inputs up to 1000 characters at a time
         charsRead = 0;
         int charsRemaning = 0;
         while(charsRead < text_len){
@@ -158,11 +151,11 @@ connectionSocket = accept(listenSocket,
         }
 
 
-       
-        
+    
+    
 
-        
-        
+    
+        //process decryption
         for (size_t i = 0; recv_text[i] != '\0'; i++) {
             int text_val = 0;
             int key_val = 0;
@@ -194,112 +187,29 @@ connectionSocket = accept(listenSocket,
             }
 
         }
-            int charsWritten = 0;
-            charsRemaning = 0;
-            int totalLen =  strlen(buffer);
-            while(charsWritten < totalLen){
-                charsRemaning = totalLen - charsWritten;
-                if (charsRemaning > 1000){
-                    charsRemaning = 1000;
-                }
 
-                int sent= send(connectionSocket, (buffer + charsWritten), charsRemaning, 0);
-                if (sent < 0 || sent == 0){
-                    error("ERROR SERVER : send to socket ");
-                }
-                charsWritten += sent;
+        //send results back to client
+        int charsWritten = 0;
+        charsRemaning = 0;
+        int totalLen =  strlen(buffer);
+        while(charsWritten < totalLen){
+            charsRemaning = totalLen - charsWritten;
+            if (charsRemaning > 1000){
+                charsRemaning = 1000;
             }
+
+            int sent= send(connectionSocket, (buffer + charsWritten), charsRemaning, 0);
+            if (sent < 0 || sent == 0){
+                error("ERROR SERVER : send to socket ");
+            }
+            charsWritten += sent;
+        }
         // Close the connection socket for this client
         close(connectionSocket);
         free(recv_text);
         free(recv_key);
-                exit(1);
-            default:
-                //parent manages the child
-                
-                int childStatus = 0;
-                // if (curr_command->is_bg && !foreground_only)
-                // {
-                //     printf("background pid is %d\n", spawnpid);
-                //     fflush(stdout);
-                // }
-                // else
-                // {
-                //     waitpid(spawnpid, &childStatus, 0);
-                //     // Update foreground exit / signal status here
-                // }
-
-                if (WIFEXITED(childStatus))
-                {
-                    // Normal exit (e.g., exit(0), exit(1), or returning from main)
-                    int code = WEXITSTATUS(childStatus);
-
-                }
-                else if (WIFSIGNALED(childStatus))
-                {
-                    // Terminated by an unhandled signal (e.g., SIGTERM, SIGKILL)x
-                    int sig = WTERMSIG(childStatus);
-
-                }
-                fflush(stdout);
-                break;
-
-
-            }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        // Accept the connection request which creates a connection socket
-        
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        // Send a Success message back to the client
-
+        exit(1);
+        }
     }
     // Close the listening socket
     close(listenSocket);
