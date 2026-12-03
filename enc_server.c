@@ -174,7 +174,11 @@ int main(int argc, char *argv[])
                         text_val = recv_text[i]- 'A' + 0;
                     }
                     if (text_val < 0 || text_val > 26){
-                        error("INCORRECT VALUE");
+                        fprintf(stderr, "SERVER: invalid character in input\n");
+                        free(recv_text);
+                        free(recv_key);
+                        close(connectionSocket);
+                        exit(1);
                     }
                     if (recv_key[i] == ' '){
                         key_val = 26;
