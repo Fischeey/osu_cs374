@@ -66,7 +66,13 @@ int main(int argc, char *argv[])
 
 
 
-
+                connectionSocket = accept(listenSocket,
+                                  (struct sockaddr *)&clientAddress,
+                                  &sizeOfClientInfo);
+                if (connectionSocket < 0)
+                {
+                    error("ERROR on accept");
+                }
 
 
 
@@ -85,13 +91,7 @@ int main(int argc, char *argv[])
                 break;
             case 0:
                 //the child, runs the function
-                        connectionSocket = accept(listenSocket,
-                                  (struct sockaddr *)&clientAddress,
-                                  &sizeOfClientInfo);
-                if (connectionSocket < 0)
-                {
-                    error("ERROR on accept");
-                }
+
                 // printf("SERVER: Connected to client running at host %d port %d\n",
                 //        ntohs(clientAddress.sin_addr.s_addr),
                 //        ntohs(clientAddress.sin_port));
@@ -104,12 +104,12 @@ int main(int argc, char *argv[])
                 if (n <= 0) {
                     fprintf(stderr, "SERVER: ERROR reading client handshake\n");
                     close(connectionSocket);
-                    continue;
+                    exit(1);
                 }
                 if (n < 3 || strncmp(client_code, "enc", 3) != 0) {
                     fprintf(stderr, "SERVER: Rejected non-encryption client connection\n");
                     close(connectionSocket);
-                    continue;
+                    exit(1);
                 }
 
                 n = recv(connectionSocket, &net_text_len, sizeof(net_text_len), 0);
@@ -199,9 +199,24 @@ int main(int argc, char *argv[])
                 // spawnpid is 0 in the child
 
                 // Only reached if execvp fails:
+                int charsWritten = 0;
+                charsRemaning = 0;
+                int totalLen =  strlen(buffer);
+                while(charsWritten < totalLen){
+                    charsRemaning = totalLen - charsWritten;
+                    if (charsRemaning > 1000){
+                        charsRemaning = 1000;
+                    }
 
+                    int sent= send(connectionSocket, (buffer + charsWritten), charsRemaning, 0);
+                    if (sent < 0 || sent == 0){
+                        error("ERROR SERVER : send to socket ");
+                    }
+                    charsWritten += sent;
+                }
                 free(recv_text);
                 free(recv_key);
+                close(connectionSocket);
                 exit(1);
             default:
                 //parent manages the child
@@ -255,23 +270,9 @@ int main(int argc, char *argv[])
 
 
 
-    int charsWritten = 0;
-    int charsRemaning = 0;
-    int totalLen =  strlen(buffer);
-    while(charsWritten < totalLen){
-        charsRemaning = totalLen - charsWritten;
-        if (charsRemaning > 1000){
-            charsRemaning = 1000;
-        }
 
-        int sent= send(connectionSocket, (buffer + charsWritten), charsRemaning, 0);
-        if (sent < 0 || sent == 0){
-            error("ERROR SERVER : send to socket ");
-        }
-        charsWritten += sent;
-    }
         // Close the connection socket for this client
-        close(connectionSocket);
+        
     }
     // Close the listening socket
     close(listenSocket);

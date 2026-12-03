@@ -62,7 +62,13 @@ int main(int argc, char *argv[])
 
 
 
-
+connectionSocket = accept(listenSocket,
+                                  (struct sockaddr *)&clientAddress,
+                                  &sizeOfClientInfo);
+        if (connectionSocket < 0)
+        {
+            error("ERROR on accept");
+        }
 
 
 
@@ -77,13 +83,7 @@ int main(int argc, char *argv[])
                 exit(1);
                 break;
             case 0:
-connectionSocket = accept(listenSocket,
-                                  (struct sockaddr *)&clientAddress,
-                                  &sizeOfClientInfo);
-        if (connectionSocket < 0)
-        {
-            error("ERROR on accept");
-        }
+
         // printf("SERVER: Connected to client running at host %d port %d\n",
         //        ntohs(clientAddress.sin_addr.s_addr),
         //        ntohs(clientAddress.sin_port));
@@ -101,12 +101,12 @@ connectionSocket = accept(listenSocket,
         if (n <= 0) {
             fprintf(stderr, "SERVER: ERROR reading client handshake\n");
             close(connectionSocket);
-            continue;
+            exit(1);
         }
         if (n < 3 || strncmp(client_code, "dec", 3) != 0) {
             fprintf(stderr, "SERVER: Rejected non-decryption client connection\n");
             close(connectionSocket);
-            continue;
+            exit(1);
         }
 
 
@@ -194,7 +194,23 @@ connectionSocket = accept(listenSocket,
             }
 
         }
-        
+            int charsWritten = 0;
+            charsRemaning = 0;
+            int totalLen =  strlen(buffer);
+            while(charsWritten < totalLen){
+                charsRemaning = totalLen - charsWritten;
+                if (charsRemaning > 1000){
+                    charsRemaning = 1000;
+                }
+
+                int sent= send(connectionSocket, (buffer + charsWritten), charsRemaning, 0);
+                if (sent < 0 || sent == 0){
+                    error("ERROR SERVER : send to socket ");
+                }
+                charsWritten += sent;
+            }
+        // Close the connection socket for this client
+        close(connectionSocket);
         free(recv_text);
         free(recv_key);
                 exit(1);
@@ -283,23 +299,7 @@ connectionSocket = accept(listenSocket,
 
 
         // Send a Success message back to the client
-    int charsWritten = 0;
-    int charsRemaning = 0;
-    int totalLen =  strlen(buffer);
-    while(charsWritten < totalLen){
-        charsRemaning = totalLen - charsWritten;
-        if (charsRemaning > 1000){
-            charsRemaning = 1000;
-        }
 
-        int sent= send(connectionSocket, (buffer + charsWritten), charsRemaning, 0);
-        if (sent < 0 || sent == 0){
-            error("ERROR SERVER : send to socket ");
-        }
-        charsWritten += sent;
-    }
-        // Close the connection socket for this client
-        close(connectionSocket);
     }
     // Close the listening socket
     close(listenSocket);
